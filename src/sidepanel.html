@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V to Markdown</title>
+  <style>
+    /* ===== CSS Custom Properties (Light Theme) ===== */
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f5;
+      --bg-tertiary: #e8e8e8;
+      --text-primary: #1a1a1a;
+      --text-secondary: #666666;
+      --border-color: #e0e0e0;
+      --accent-color: #1a73e8;
+      --accent-hover: #1557b0;
+      --error-color: #d93025;
+      --error-bg: #fce8e6;
+      --success-color: #188038;
+      --success-bg: #e6f4ea;
+      --warning-color: #e37400;
+      --warning-bg: #fef7e0;
+      --overlay-bg: rgba(0, 0, 0, 0.5);
+    }
+
+    /* ===== Dark Theme (Task 10.7) ===== */
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1e;
+        --bg-secondary: #2d2d2d;
+        --bg-tertiary: #3a3a3a;
+        --text-primary: #e0e0e0;
+        --text-secondary: #a0a0a0;
+        --border-color: #404040;
+        --accent-color: #8ab4f8;
+        --accent-hover: #aecbfa;
+        --error-color: #f28b82;
+        --error-bg: #3c2020;
+        --success-color: #81c995;
+        --success-bg: #1e3a2a;
+        --warning-color: #fdd663;
+        --warning-bg: #3a3520;
+        --overlay-bg: rgba(0, 0, 0, 0.7);
+      }
+    }
+
+    /* ===== Reset & Base ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 14px;
+      line-height: 1.5;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ===== Header ===== */
+    .header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-color);
+      background-color: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    /* ===== Toolbar (Task 10.1) ===== */
+    .toolbar {
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    /* ===== Options Area (Task 10.1) ===== */
+    .options {
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    /* ===== Preview Area (Task 10.1) ===== */
+    .preview {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .preview-placeholder {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: var(--text-secondary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      text-align: center;
+      padding: 24px;
+    }
+
+    /* ===== Footer (Task 10.1) ===== */
+    .footer {
+      padding: 8px 16px;
+      display: flex;
+      gap: 8px;
+      border-top: 1px solid var(--border-color);
+      background-color: var(--bg-secondary);
+      flex-shrink: 0;
+    }
+
+    /* ===== Buttons ===== */
+    button {
+      padding: 6px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 13px;
+      transition: background-color 0.2s, opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--bg-secondary);
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background-color: var(--accent-color);
+      color: #ffffff;
+      border-color: var(--accent-color);
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: var(--accent-hover);
+    }
+
+    /* ===== Select ===== */
+    select {
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    /* ===== Labels ===== */
+    label {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    /* ===== Status Messages (Task 10.6) ===== */
+    .status-bar {
+      padding: 8px 16px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .status-bar.error {
+      background-color: var(--error-bg);
+      color: var(--error-color);
+    }
+
+    .status-bar.success {
+      background-color: var(--success-bg);
+      color: var(--success-color);
+    }
+
+    .status-bar.warning {
+      background-color: var(--warning-bg);
+      color: var(--warning-color);
+    }
+
+    .status-bar .status-text {
+      flex: 1;
+    }
+
+    .status-bar button {
+      font-size: 12px;
+      padding: 4px 8px;
+    }
+
+    /* ===== Loading Indicator (Task 10.2) ===== */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 24px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border-color);
+      border-top-color: var(--accent-color);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ===== Disconnect Banner (Task 10.4) ===== */
+    .disconnect-banner {
+      padding: 10px 16px;
+      background-color: var(--error-bg);
+      color: var(--error-color);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .disconnect-banner .disconnect-text {
+      flex: 1;
+    }
+
+    /* ===== Settings Panel (Task 10.1) ===== */
+    .settings-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--overlay-bg);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .settings-panel {
+      background-color: var(--bg-primary);
+      border-radius: 8px;
+      padding: 20px;
+      width: 90%;
+      max-width: 400px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+
+    .settings-panel h2 {
+      font-size: 15px;
+      margin-bottom: 16px;
+    }
+
+    .settings-panel .form-group {
+      margin-bottom: 12px;
+    }
+
+    .settings-panel .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .settings-panel input[type="text"],
+    .settings-panel input[type="password"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    .settings-panel .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 16px;
+    }
+
+    /* ===== Glossary Management Overlay (Task 12.1) ===== */
+    .glossary-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--overlay-bg);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .glossary-panel {
+      background-color: var(--bg-primary);
+      border-radius: 8px;
+      padding: 20px;
+      width: 95%;
+      max-width: 460px;
+      max-height: 85vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .glossary-panel h2 {
+      font-size: 15px;
+      margin: 0;
+    }
+
+    .glossary-panel .glossary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Add entry form */
+    .glossary-add-form {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .glossary-add-form input {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 13px;
+      min-width: 0;
+    }
+
+    /* Entry list */
+    .glossary-list {
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+    }
+
+    .glossary-list-empty {
+      padding: 16px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .glossary-entry {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 13px;
+    }
+
+    .glossary-entry:last-child {
+      border-bottom: none;
+    }
+
+    .glossary-entry .entry-text {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .glossary-entry .entry-arrow {
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .glossary-entry .entry-actions {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .glossary-entry .entry-actions button {
+      padding: 2px 6px;
+      font-size: 12px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--text-secondary);
+    }
+
+    .glossary-entry .entry-actions button:hover {
+      color: var(--text-primary);
+    }
+
+    /* Edit inline inputs */
+    .glossary-entry input {
+      flex: 1;
+      padding: 3px 6px;
+      border: 1px solid var(--accent-color);
+      border-radius: 3px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 12px;
+      min-width: 0;
+    }
+
+    /* Batch import */
+    .glossary-import-section textarea {
+      width: 100%;
+      height: 80px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-family: 'SFMono-Regular', Consolas, monospace;
+      resize: vertical;
+    }
+
+    .glossary-import-section label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .glossary-btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .glossary-error {
+      font-size: 12px;
+      color: var(--error-color);
+      min-height: 16px;
+    }
+
+    /* ===== Tab Bar ===== */
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border-color);
+      flex-shrink: 0;
+      background-color: var(--bg-secondary);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: none;
+    }
+
+    .tab-btn.active {
+      color: var(--accent-color);
+      border-bottom-color: var(--accent-color);
+      font-weight: 600;
+    }
+
+    /* ===== Utility ===== */
+    .hidden {
+      display: none !important;
+    }
+
+    .flex-spacer {
+      flex: 1;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="header">
+    <h1>V to Markdown</h1>
+  </div>
+
+  <!-- Toolbar: Fetch + Language (Task 10.1) -->
+  <div class="toolbar">
+    <button id="btn-fetch" class="primary">📄 获取转录</button>
+    <select id="select-language" disabled>
+      <option value="">选择语言</option>
+    </select>
+  </div>
+
+  <!-- Options: Timestamp + Calibrate + Settings (Task 10.1) -->
+  <div class="options">
+    <label>
+      <input type="checkbox" id="chk-timestamp" checked>
+      保留时间戳
+    </label>
+    <button id="btn-calibrate" disabled>🤖 AI 校准</button>
+    <div class="flex-spacer"></div>
+    <button id="btn-settings">⚙ 设置</button>
+  </div>
+
+  <!-- Disconnect Banner (Task 10.4) -->
+  <div id="disconnect-banner" class="disconnect-banner hidden">
+    <span class="disconnect-text">⚠ 连接已断开，请刷新页面</span>
+    <button id="btn-refresh">刷新</button>
+  </div>
+
+  <!-- Status Bar (Task 10.6) -->
+  <div id="status-bar" class="status-bar hidden">
+    <span id="status-text" class="status-text"></span>
+    <button id="btn-retry" class="hidden">重试</button>
+  </div>
+
+  <!-- Loading Indicator (Task 10.2) -->
+  <div id="loading" class="loading hidden">
+    <div class="spinner"></div>
+    <span id="loading-text">加载中...</span>
+  </div>
+
+  <!-- Tab Switcher -->
+  <div id="tab-bar" class="tab-bar hidden">
+    <button id="tab-original" class="tab-btn active">📄 原始转录</button>
+    <button id="tab-calibrated" class="tab-btn">🤖 AI 校准</button>
+  </div>
+
+  <!-- Preview Area -->
+  <div id="preview" class="preview">
+    <div id="preview-placeholder" class="preview-placeholder">
+      点击"获取转录"开始
+    </div>
+  </div>
+
+  <!-- Footer: Copy + Download (Task 10.1) -->
+  <div class="footer">
+    <button id="btn-copy" disabled>📋 复制</button>
+    <button id="btn-download" disabled>💾 下载</button>
+  </div>
+
+  <!-- Settings Overlay (Task 10.1) -->
+  <div id="settings-overlay" class="settings-overlay hidden">
+    <div class="settings-panel">
+      <h2>⚙ 设置</h2>
+      <div class="form-group">
+        <label for="input-api-endpoint">API 端点</label>
+        <input type="text" id="input-api-endpoint" placeholder="https://api.example.com/v1/chat/completions">
+      </div>
+      <div class="form-group">
+        <label for="input-api-key">API 密钥</label>
+        <div style="display:flex;gap:4px;align-items:center;">
+          <input type="text" id="input-api-key" placeholder="sk-..." style="flex:1;">
+          <button type="button" id="btn-toggle-key" style="padding:4px 8px;font-size:12px;">👁</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="input-api-model">模型名称</label>
+        <input type="text" id="input-api-model" placeholder="gpt-4">
+      </div>
+      <div class="btn-row">
+        <button id="btn-glossary-open">📖 词库管理</button>
+        <div class="flex-spacer"></div>
+        <button id="btn-settings-cancel">取消</button>
+        <button id="btn-settings-save" class="primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glossary Management Overlay (Task 12.1) -->
+  <div id="glossary-overlay" class="glossary-overlay hidden">
+    <div class="glossary-panel">
+      <div class="glossary-header">
+        <h2>📖 词库管理</h2>
+        <button id="btn-glossary-close">✕</button>
+      </div>
+
+      <!-- Error display -->
+      <div id="glossary-error" class="glossary-error"></div>
+
+      <!-- Add entry form -->
+      <div class="glossary-add-form">
+        <input type="text" id="input-glossary-original" placeholder="原始词">
+        <span>→</span>
+        <input type="text" id="input-glossary-correct" placeholder="正确词">
+        <button id="btn-glossary-add" class="primary">添加</button>
+      </div>
+
+      <!-- Entry list -->
+      <div id="glossary-list" class="glossary-list">
+        <div id="glossary-list-empty" class="glossary-list-empty">暂无词条</div>
+      </div>
+
+      <!-- Batch import -->
+      <div class="glossary-import-section">
+        <label for="textarea-glossary-import">批量导入（每行一个 原始词:正确词）</label>
+        <textarea id="textarea-glossary-import" placeholder="React:React&#10;JavaScipt:JavaScript&#10;Kubernates:Kubernetes"></textarea>
+        <div class="glossary-btn-row" style="margin-top: 6px;">
+          <button id="btn-glossary-import">📥 导入</button>
+        </div>
+      </div>
+
+      <!-- Export + Close -->
+      <div class="glossary-btn-row">
+        <button id="btn-glossary-export">📤 导出</button>
+        <div class="flex-spacer"></div>
+        <button id="btn-glossary-done" class="primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
